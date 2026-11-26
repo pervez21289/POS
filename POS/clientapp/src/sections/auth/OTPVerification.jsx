@@ -55,7 +55,7 @@ export default function OTPVerification() {
                 }}
             >
                 <Typography variant="h5" sx={{ mb: 2 }}>
-                    Enter OTP sent to your mobile
+                    Enter the OTP sent to your mobile and email.
                 </Typography>
 
                 <Grid container spacing={1} justifyContent="center">

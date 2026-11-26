@@ -263,7 +263,7 @@ async function callApi(endpoint, data) {
 }
 
 // ---------- Storage Helpers ----------
-const getStoredPrintMethod = () => localStorage.getItem('pos_print_method') || 'service';
+const getStoredPrintMethod = () => localStorage.getItem('pos_print_method') || 'browser';
 
 const getStoredPrinter = () => localStorage.getItem('pos_default_printer') || null;
 
@@ -291,7 +291,7 @@ export const printReceipt = async (params) => {
     // the browser print dialog entirely — just post the plain text back to
     // the native shell so it can hand it off to the device's print bridge.
     console.log('printReceipt called with params:', params);
-   
+    debugger;
     if (window.ReactNativeWebView) {
         //const newParams = { ...params, action: 'PRINT' };
         window.ReactNativeWebView.postMessage(JSON.stringify(params));
