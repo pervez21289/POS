@@ -85,8 +85,13 @@ const CartPage = () => {
     );
 
     const renderDesktopCart = () => (
-        <TableContainer sx={{ maxHeight: 450 }}>
-            <Table size="small" stickyHeader>
+        <TableContainer sx={{ maxHeight: 450, backgroundColor: "#FAF0C8" }}>
+            <Table sx={{
+                backgroundColor: "#FFF2CC",
+                "& th, & td": {
+                    backgroundColor: "#FFF2CC",
+                },
+            }} size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
                         <TableCell sx={{ fontSize }}>Barcode</TableCell>

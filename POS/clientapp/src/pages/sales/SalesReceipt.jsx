@@ -14,7 +14,7 @@ const SalesReceipt = React.forwardRef(({ receiptInfo }, ref) => {
     const dispatch = useDispatch();
 
     const handlePrint = async () => {
-        debugger;
+     
         // Build the items array exactly like in ReceiptPrintWrapper
         const items = receiptInfo?.saleItems?.map(item => ({
             name: item.name,

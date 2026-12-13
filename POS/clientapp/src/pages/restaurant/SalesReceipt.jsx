@@ -13,7 +13,7 @@ const SalesReceipt = React.forwardRef(({ receiptInfo }, ref) => {
     const dispatch = useDispatch();
 
     const handlePrint = () => {
-        debugger;
+      
         if (window.ReactNativeWebView) {
             handlePrintMobile();
         } else {

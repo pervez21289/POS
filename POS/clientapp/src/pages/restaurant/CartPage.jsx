@@ -83,7 +83,7 @@ const CartPage = () => {
     );
 
     const renderDesktopCart = () => (
-        <TableContainer sx={{ maxHeight: 450 }}>
+        <TableContainer sx={{ maxHeight: 450,backgroundColor: "#FAF0C8" }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>

@@ -177,20 +177,36 @@ const escapeHtml = (text) =>
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
-export const printViaBrowser = (content, config = null, isHtml = false) => {
-    const win = window.open('', '_blank');
-    if (!win) {
-        alert('Please allow popups for printing.');
-        return;
-    }
+let printFrame = null; // keeps track of the hidden iframe so we can clean it up
 
+export const printViaBrowser = (content, config = null, isHtml = false) => {
     const cfg = config || getStoredConfig() || {};
     const pageWidthMm = PAGE_WIDTH_MM[cfg.pageSize] || 58;
 
     // If content is plain text, wrap it in a pre element
-    const bodyContent = isHtml ? content : `<pre style="white-space:pre;font-family:monospace;">${escapeHtml(content)}</pre>`;
+    const bodyContent = isHtml
+        ? content
+        : `<pre style="white-space:pre;font-family:monospace;">${escapeHtml(content)}</pre>`;
 
-    win.document.write(`
+    // Remove any leftover frame from a previous print
+    if (printFrame) {
+        printFrame.remove();
+        printFrame = null;
+    }
+
+    // Hidden iframe in the SAME tab (no window.open, no new tab)
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText =
+        `position:fixed;left:-10000px;top:0;width:${pageWidthMm}mm;height:1000px;border:0;`;
+    document.body.appendChild(iframe);
+    printFrame = iframe;
+
+    const win = iframe.contentWindow;
+    const doc = win.document;
+
+    doc.open();
+    doc.write(`
         <html>
             <head>
                 <meta charset="UTF-8">
@@ -198,10 +214,10 @@ export const printViaBrowser = (content, config = null, isHtml = false) => {
                 <style>
                     @page { size: ${pageWidthMm}mm auto; margin: 0; }
                     html, body { margin: 0; padding: 0; }
-                    body { 
-                        font-family: ${PRINT_FONT_FAMILY}; 
-                        width: ${pageWidthMm}mm; 
-                        box-sizing: border-box; 
+                    body {
+                        font-family: ${PRINT_FONT_FAMILY};
+                        width: ${pageWidthMm}mm;
+                        box-sizing: border-box;
                         padding: 4px 6px;
                         background: white;
                     }
@@ -211,22 +227,24 @@ export const printViaBrowser = (content, config = null, isHtml = false) => {
             <body>${bodyContent}</body>
         </html>
     `);
-    win.document.close();
+    doc.close();
 
-    // ---------- Wait for images (logo/QR) to finish loading before printing ----------
-    // win.print() called right after document.write() can fire before the browser has
-    // decoded/painted <img> tags (even data-URI ones), which can print a blank spot
-    // where the logo or QR code should be. So we wait for every image to settle first.
+    const cleanup = () => {
+        iframe.remove();
+        if (printFrame === iframe) printFrame = null;
+    };
+
+    // ---------- Wait for images (logo/QR) to load before printing ----------
     let printed = false;
     const triggerPrint = () => {
         if (printed) return;
         printed = true;
+        win.onafterprint = cleanup;
         win.focus();
-        win.print();
-        win.onafterprint = () => win.close();
+        win.print(); // opens the print dialog directly
     };
 
-    const images = Array.from(win.document.images || []);
+    const images = Array.from(doc.images || []);
     if (images.length === 0) {
         triggerPrint();
     } else {
@@ -240,10 +258,10 @@ export const printViaBrowser = (content, config = null, isHtml = false) => {
                 onImgSettled();
             } else {
                 img.addEventListener('load', onImgSettled);
-                img.addEventListener('error', onImgSettled); // don't block printing forever on a broken image
+                img.addEventListener('error', onImgSettled);
             }
         });
-        // Safety net: print anyway after 1.5s even if some image never settles
+        // Safety net: print anyway after 1.5s
         setTimeout(triggerPrint, 1500);
     }
 };
@@ -291,7 +309,7 @@ export const printReceipt = async (params) => {
     // the browser print dialog entirely — just post the plain text back to
     // the native shell so it can hand it off to the device's print bridge.
     console.log('printReceipt called with params:', params);
-    debugger;
+   
     if (window.ReactNativeWebView) {
         //const newParams = { ...params, action: 'PRINT' };
         window.ReactNativeWebView.postMessage(JSON.stringify(params));
@@ -597,7 +615,7 @@ export const generateReceiptHTML = async (params) => {
                 <div class="hr"></div>
                 ${type === 'kot' ? `<div><strong>KITCHEN ORDER</strong></div>` : ''}
                 ${type === 'summary' ? `<div><strong>ORDER SUMMARY</strong></div>` : ''}
-                ${type === 'sale' ? `<div><strong>BILL</strong></div>` : ''}
+               
                 ${type === 'sale' ? `<div>Bill#: ${sale?.billNo || ''}</div>` : ''}
                 ${type !== 'sale' ? `<div>Table: ${tableNo || '--'}</div>` : ''}
                 ${kotNo ? `<div>KOT#: ${kotNo}</div>` : ''}

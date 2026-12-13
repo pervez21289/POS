@@ -9,7 +9,7 @@ import {
 } from '../receiptPrinter';
 import { useSelector } from 'react-redux';
 // Helper to get print method from localStorage
-const getPrintMethod = () => localStorage.getItem('pos_print_method') || 'service';
+const getPrintMethod = () => localStorage.getItem('pos_print_method') || 'browser';
 
 const usePrintActions = ({ basicSettings, receiptInfo, selectedTable }) => {
     // Generic print dispatcher
@@ -60,7 +60,7 @@ const usePrintActions = ({ basicSettings, receiptInfo, selectedTable }) => {
     const handlePrintKOT = async (kotData) => {
         try {
             let tableNo, items, kotNo;
-            debugger;
+          
             // ----- Handle number (tableNo only) -----
             if (typeof kotData === 'number') {
                 tableNo = kotData;

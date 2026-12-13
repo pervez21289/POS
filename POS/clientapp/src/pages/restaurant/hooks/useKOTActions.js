@@ -1,7 +1,7 @@
 import { useDispatch } from 'react-redux';
 import { setReceiptInfo, saveDraftCart, loadDraftCart, deleteDraftCart, updateDraftCart } from '../../../store/reducers/sales';
 import { showAlert } from '../../../store/reducers/alert';
-import { showConfirmDialog } from '../../../store/reducers/confirm';
+
 
 // Save/load/delete of per-table draft carts (KOTs), and starting a fresh order.
 export default function useKOTActions({ receiptInfo, draftCarts, selectedTable, setSelectedTable, setKOTModalOpen }) {
@@ -22,24 +22,8 @@ export default function useKOTActions({ receiptInfo, draftCarts, selectedTable, 
     };
 
     const handleLoadKOT = (tableNo) => {
-        const hasItems = receiptInfo?.saleItems?.length > 0;
-        const confirmAction = () => {
-            dispatch(loadDraftCart(tableNo));
-            setSelectedTable(tableNo);
-            setKOTModalOpen(false);
-        };
-        if (hasItems) {
-            dispatch(showConfirmDialog({
-                title: 'Replace Cart?',
-                message: 'Your current cart will be replaced. Continue?',
-                confirmText: 'Yes, Replace',
-                cancelText: 'Cancel',
-                confirmColor: 'warning',
-                onConfirm: confirmAction
-            }));
-        } else {
-            confirmAction();
-        }
+        dispatch(loadDraftCart(tableNo));
+        setSelectedTable(tableNo);
     };
 
     const handleDeleteKOT = (tableNo) => {

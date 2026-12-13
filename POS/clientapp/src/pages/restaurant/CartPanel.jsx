@@ -1,8 +1,7 @@
 import React from 'react';
 import {
     Box, Typography, Divider, IconButton,
-    Stack, Button, Table, TableBody, TableCell,
-    TableContainer, TableHead, TableRow, Paper, useTheme
+    Stack, Button, Paper, useTheme
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -221,155 +220,259 @@ const CartPanel = ({
     }
 
     // --- Desktop version ---
+    const hasItems = cartItems.length > 0;
+    const border = '#E6EAF0';
+
+    const stepperBtn = {
+        width: 22,
+        height: 22,
+        color: 'text.primary',
+        '&:hover': { bgcolor: '#E9EEF6' },
+        '&.Mui-disabled': { opacity: 0.35 },
+    };
+
+    const SummaryRow = ({ label, value }) => (
+        <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Typography variant="body2" sx={{ ...labelText, color: 'text.secondary' }}>{label}</Typography>
+            <Typography variant="body2" sx={darkText}>₹{value.toFixed(2)}</Typography>
+        </Stack>
+    );
+
     return (
         <Paper
-            elevation={2}
+            elevation={0}
             sx={{
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 borderRadius: 3,
-                bgcolor: 'white',
+                bgcolor: '#fff',
                 overflow: 'hidden',
-                p: 2,
+                border: `1px solid ${border}`,
+                boxShadow: '0 8px 28px rgba(16, 24, 40, 0.07)',
             }}
         >
             {/* Header */}
-            <Typography variant="h6" fontWeight={700} sx={darkText} gutterBottom>
-                Cart ({totalItems})
-            </Typography>
+            <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{
+                    px: 2.5,
+                    py: 2,
+                    borderBottom: `1px solid ${border}`,
+                    background: 'linear-gradient(135deg, #F2F8FF 0%, #F3FBF4 100%)',
+                    flexShrink: 0,
+                }}
+            >
+                <Stack direction="row" alignItems="center" spacing={1.25}>
+                    <Box
+                        sx={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 2,
+                            display: 'grid',
+                            placeItems: 'center',
+                            color: '#fff',
+                            background: 'linear-gradient(135deg, #0055FF, #00D4FF)',
+                        }}
+                    >
+                        <ShoppingCartIcon fontSize="small" />
+                    </Box>
+                    <Typography variant="h6" fontWeight={700} sx={{ ...darkText, lineHeight: 1.2 }}>
+                        Current Order
+                    </Typography>
+                </Stack>
+                <Box
+                    sx={{
+                        px: 1.25,
+                        py: 0.25,
+                        borderRadius: 99,
+                        bgcolor: '#fff',
+                        border: `1px solid ${border}`,
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: 'text.primary',
+                    }}
+                >
+                    {totalItems} {totalItems === 1 ? 'item' : 'items'}
+                </Box>
+            </Stack>
 
-            {/* Item Table */}
-            <TableContainer sx={{ flex: 1, overflow: 'auto' }}>
-                <Table size="small" stickyHeader>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell sx={{ fontWeight: 700, fontSize: '0.7rem', color: theme.palette.text.primary }}>
-                                Item
-                            </TableCell>
-                            <TableCell align="center" sx={{ fontWeight: 700, fontSize: '0.7rem', color: theme.palette.text.primary }}>
-                                Qty
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.7rem', color: theme.palette.text.primary }}>
-                                Price
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.7rem', color: theme.palette.text.primary }}>
-                                Total
-                            </TableCell>
-                            <TableCell align="center" sx={{ fontWeight: 700, fontSize: '0.7rem', color: theme.palette.text.primary }}>
-                                Action
-                            </TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {cartItems.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                                    <Typography sx={darkText}>Cart is empty</Typography>
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            cartItems.map((item) => (
-                                <TableRow key={item.productID} hover>
-                                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem', ...darkText }}>
-                                        {item.name}
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => onUpdateQuantity(item.productID, item.quantity - 1)}
-                                                disabled={item.quantity <= 1}
-                                                sx={{ border: '1px solid #d0d0d0', borderRadius: 1, width: 24, height: 24 }}
-                                            >
-                                                <RemoveIcon fontSize="small" />
-                                            </IconButton>
-                                            <Typography sx={{ minWidth: 24, textAlign: 'center', fontSize: '0.8rem', ...darkText }}>
-                                                {item.quantity}
-                                            </Typography>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => onUpdateQuantity(item.productID, item.quantity + 1)}
-                                                sx={{ border: '1px solid #d0d0d0', borderRadius: 1, width: 24, height: 24 }}
-                                            >
-                                                <AddIcon fontSize="small" />
-                                            </IconButton>
-                                        </Stack>
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontSize: '0.8rem', ...darkText }}>
-                                        ₹{item.price.toFixed(2)}
-                                    </TableCell>
-                                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.8rem', ...darkText }}>
-                                        ₹{(item.quantity * item.price).toFixed(2)}
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => onRemoveItem(item.productID)}
-                                            sx={{ color: '#d32f2f' }}
-                                        >
-                                            <DeleteOutlineIcon fontSize="small" />
-                                        </IconButton>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TableContainer>
+            {/* Item list */}
+            <Box
+                sx={{
+                    flex: 1,
+                    minHeight: 0,
+                    overflow: 'auto',
+                    px: 1.5,
+                    py: 0.5,
+                    '&::-webkit-scrollbar': { width: 6 },
+                    '&::-webkit-scrollbar-thumb': { bgcolor: '#D5DCE6', borderRadius: 3 },
+                }}
+            >
+                {!hasItems ? (
+                    <Stack alignItems="center" justifyContent="center" spacing={1} sx={{ height: '100%', py: 6, color: 'text.secondary' }}>
+                        <Box
+                            sx={{
+                                width: 72,
+                                height: 72,
+                                borderRadius: '50%',
+                                display: 'grid',
+                                placeItems: 'center',
+                                bgcolor: '#F1F6FD',
+                            }}
+                        >
+                            <ShoppingCartIcon sx={{ fontSize: 34, color: '#9DB7DE' }} />
+                        </Box>
+                        <Typography sx={darkText}>Cart is empty</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                            Select a product to add it here
+                        </Typography>
+                    </Stack>
+                ) : (
+                    cartItems.map((item, index) => (
+                        <Box
+                            key={item.productID}
+                            sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'minmax(0, 1fr) auto 72px auto',
+                                alignItems: 'center',
+                                columnGap: 1,
+                                px: 1,
+                                py: 0.6,
+                                borderRadius: 2,
+                                borderBottom: index < cartItems.length - 1 ? `1px solid #F0F3F8` : 'none',
+                                transition: 'background-color .15s',
+                                '&:hover': { bgcolor: '#F7FAFE' },
+                            }}
+                        >
+                            {/* Name + unit price */}
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography noWrap fontWeight={600} fontSize="0.8rem" lineHeight={1.3} sx={darkText} title={item.name}>
+                                    {item.name}
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.68rem', lineHeight: 1.2, display: 'block' }}>
+                                    ₹{item.price.toFixed(2)} each
+                                </Typography>
+                            </Box>
 
-            {/* Summary & Actions */}
-            <Box sx={{ mt: 2, borderTop: '1px solid #eaeaea', pt: 2 }}>
-                <Stack spacing={0.5}>
-                    <Stack direction="row" justifyContent="space-between">
-                        <Typography variant="body2" sx={labelText}>Subtotal</Typography>
-                        <Typography variant="body2" sx={darkText}>₹{computedSubtotal.toFixed(2)}</Typography>
-                    </Stack>
-                    <Stack direction="row" justifyContent="space-between">
-                        <Typography variant="body2" sx={labelText}>
-                            CGST {halfGstRate > 0 ? `(${halfGstRate.toFixed(2)}%)` : ''}
-                        </Typography>
-                        <Typography variant="body2" sx={darkText}>₹{cgst.toFixed(2)}</Typography>
-                    </Stack>
-                    <Stack direction="row" justifyContent="space-between">
-                        <Typography variant="body2" sx={labelText}>
-                            SGST {halfGstRate > 0 ? `(${halfGstRate.toFixed(2)}%)` : ''}
-                        </Typography>
-                        <Typography variant="body2" sx={darkText}>₹{sgst.toFixed(2)}</Typography>
-                    </Stack>
-                    <Divider sx={{ my: 0.5 }} />
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                        <Typography variant="subtitle1" fontWeight={700} sx={darkText}>Total</Typography>
-                        <Typography variant="h6" fontWeight={800} color="primary.main">
-                            ₹{computedNet.toFixed(2)}
-                        </Typography>
-                    </Stack>
+                            {/* Quantity stepper */}
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                sx={{
+                                    border: '1px solid #DCE3EE',
+                                    borderRadius: 99,
+                                    bgcolor: '#F7F9FC',
+                                    p: 0.25,
+                                }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    aria-label="Decrease quantity"
+                                    onClick={() => onUpdateQuantity(item.productID, item.quantity - 1)}
+                                    disabled={item.quantity <= 1}
+                                    sx={stepperBtn}
+                                >
+                                    <RemoveIcon sx={{ fontSize: 14 }} />
+                                </IconButton>
+                                <Typography sx={{ minWidth: 24, textAlign: 'center', fontSize: '0.8rem', ...darkText, fontWeight: 600 }}>
+                                    {item.quantity}
+                                </Typography>
+                                <IconButton
+                                    size="small"
+                                    aria-label="Increase quantity"
+                                    onClick={() => onUpdateQuantity(item.productID, item.quantity + 1)}
+                                    sx={stepperBtn}
+                                >
+                                    <AddIcon sx={{ fontSize: 14 }} />
+                                </IconButton>
+                            </Stack>
+
+                            {/* Line total */}
+                            <Typography align="right" fontWeight={700} fontSize="0.85rem" sx={darkText}>
+                                ₹{(item.quantity * item.price).toFixed(2)}
+                            </Typography>
+
+                            {/* Remove */}
+                            <IconButton
+                                size="small"
+                                aria-label={`Remove ${item.name}`}
+                                onClick={() => onRemoveItem(item.productID)}
+                                sx={{
+                                    color: 'grey.500',
+                                    '&:hover': { color: '#d32f2f', bgcolor: '#FDECEC' },
+                                }}
+                            >
+                                <DeleteOutlineIcon sx={{ fontSize: 18 }} />
+                            </IconButton>
+                        </Box>
+                    ))
+                )}
+            </Box>
+
+            {/* Summary & actions */}
+            <Box
+                sx={{
+                    px: 2.5,
+                    pt: 2,
+                    pb: 2.5,
+                    borderTop: `1px solid ${border}`,
+                    bgcolor: '#F8FAFD',
+                    flexShrink: 0,
+                }}
+            >
+                <Stack spacing={0.75}>
+                    <SummaryRow label="Subtotal" value={computedSubtotal} />
+                    <SummaryRow label={`CGST${halfGstRate > 0 ? ` (${halfGstRate.toFixed(2)}%)` : ''}`} value={cgst} />
+                    <SummaryRow label={`SGST${halfGstRate > 0 ? ` (${halfGstRate.toFixed(2)}%)` : ''}`} value={sgst} />
                 </Stack>
 
-                <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                <Divider sx={{ my: 1.5, borderStyle: 'dashed' }} />
+
+                <Stack direction="row" justifyContent="space-between" alignItems="baseline">
+                    <Typography variant="subtitle1" fontWeight={700} sx={darkText}>Total</Typography>
+                    <Typography variant="h5" fontWeight={800} color="primary.main">
+                        ₹{computedNet.toFixed(2)}
+                    </Typography>
+                </Stack>
+
+                <Stack direction="row" spacing={1.25} sx={{ mt: 2 }}>
                     <Button
                         variant="outlined"
                         startIcon={<PrintIcon />}
-                        disabled={cartItems.length === 0}
+                        disabled={!hasItems}
                         onClick={onPrintOrder}
-                        sx={{ flex: 1, borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
+                        sx={{
+                            flex: 1,
+                            borderRadius: 2,
+                            py: 1.25,
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            bgcolor: '#fff',
+                        }}
                     >
                         Print
                     </Button>
                     <Button
                         variant="contained"
-                        disabled={cartItems.length === 0}
+                        disabled={!hasItems}
                         onClick={onCheckout}
                         sx={{
                             flex: 2,
                             borderRadius: 2,
-                            py: 1.2,
+                            py: 1.25,
                             textTransform: 'none',
                             fontWeight: 700,
+                            fontSize: '1rem',
+                            boxShadow: '0 6px 16px rgba(0, 85, 255, 0.25)',
                             background: 'linear-gradient(to right, #0055FF, #00D4FF)',
                             '&:hover': {
                                 background: 'linear-gradient(to right, #0044CC, #00B8E6)',
+                                boxShadow: '0 8px 20px rgba(0, 85, 255, 0.32)',
                             },
+                            '&.Mui-disabled': { background: '#E3E8F0', boxShadow: 'none' },
                         }}
                     >
                         Checkout

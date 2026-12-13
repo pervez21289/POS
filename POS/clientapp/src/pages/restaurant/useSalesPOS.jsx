@@ -76,30 +76,13 @@ export const useSalesPOS = () => {
     dispatch(showAlert({ open: true, message: `KOT saved for Table ${selectedTable}`, severity: 'success' }));
   }, [dispatch, receiptInfo, draftCarts, selectedTable]);
 
-  const handleLoadKOT = useCallback(
-    (tableNo) => {
-      const hasItems = receiptInfo?.saleItems?.length > 0;
-      const doLoad = () => {
-        dispatch(loadDraftCart(tableNo));
-        setSelectedTable(tableNo);
-      };
-      if (hasItems) {
-        dispatch(
-          showConfirmDialog({
-            title: 'Replace Cart?',
-            message: 'Your current cart will be replaced. Continue?',
-            confirmText: 'Yes, Replace',
-            cancelText: 'Cancel',
-            confirmColor: 'warning',
-            onConfirm: doLoad,
-          })
-        );
-      } else {
-        doLoad();
-      }
-    },
-    [dispatch, receiptInfo]
-  );
+    const handleLoadKOT = useCallback(
+        (tableNo) => {
+            dispatch(loadDraftCart(tableNo));
+            setSelectedTable(tableNo);
+        },
+        [dispatch]
+    );
 
   const handleDeleteKOT = useCallback(
     (tableNo) => {

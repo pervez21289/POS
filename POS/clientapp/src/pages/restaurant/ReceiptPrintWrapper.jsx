@@ -1,8 +1,13 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import {
     Box, Button, TextField, Typography, CircularProgress,
-    Stack, Divider
+    Stack, IconButton, InputAdornment, Chip
 } from '@mui/material';
+import PhoneIcon from '@mui/icons-material/Phone';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import CloseIcon from '@mui/icons-material/Close';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useDispatch, useSelector } from 'react-redux';
 import { setReceiptInfo } from "./../../store/reducers/sales";
 import { showAlert } from "./../../store/reducers/alert";
@@ -13,6 +18,36 @@ import PaymentMode from './PaymentMode';
 import { printReceipt } from './receiptPrinter';
 
 const PAYMENT_STATUS_PAID = 1;
+
+// Shared look & feel
+const BORDER = '#E6EAF0';
+const BRAND_GRADIENT = 'linear-gradient(to right, #0055FF, #00D4FF)';
+const BRAND_GRADIENT_HOVER = 'linear-gradient(to right, #0044CC, #00B8E6)';
+
+const fieldSx = {
+    '& .MuiOutlinedInput-root': {
+        borderRadius: 2,
+        backgroundColor: '#F8FAFD',
+        transition: 'background-color .2s, box-shadow .2s',
+        '& fieldset': { borderColor: '#DCE3EE' },
+        '&:hover': { backgroundColor: '#F2F6FC' },
+        '&:hover fieldset': { borderColor: '#B9C6DA' },
+        '&.Mui-focused': {
+            backgroundColor: '#fff',
+            boxShadow: '0 0 0 3px rgba(0, 85, 255, 0.14)',
+        },
+        '&.Mui-focused fieldset': { borderColor: '#0055FF', borderWidth: 1 },
+        '&.Mui-disabled': { backgroundColor: '#F1F4F9' },
+    },
+    '& .MuiFormHelperText-root': { marginLeft: 0.5, marginTop: 0.5, fontSize: '0.7rem' },
+};
+
+const FieldLabel = ({ children, required }) => (
+    <Typography fontWeight={600} sx={{ mb: 0.5, color: 'text.primary', fontSize: '0.78rem' }}>
+        {children}
+        {required && <span style={{ color: '#d32f2f' }}> *</span>}
+    </Typography>
+);
 
 const ReceiptPrintWrapper = ({ onClose, onSuccess, tableNo }) => {
     const { receiptInfo, basicSettings } = useSelector(state => state.sales);
@@ -80,6 +115,7 @@ const ReceiptPrintWrapper = ({ onClose, onSuccess, tableNo }) => {
 
         setLoading(true);
         try {
+          
             const sale = {
                 billNo: await generateInvoiceNumber(),
                 userID: userDetails?.id || 0,
@@ -142,23 +178,91 @@ const ReceiptPrintWrapper = ({ onClose, onSuccess, tableNo }) => {
         return `INV${datePart}${lastLocalId}`;
     };
 
-    return (
-        <Box sx={{ p: 2 }}>
-            <Typography variant="h5" fontWeight="bold" gutterBottom>
-                💳 Payment Details
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
+    const itemCount = receiptInfo?.saleItems?.length || 0;
 
-            <Stack spacing={3}>
-                {/* Mobile Number - Big and Prominent */}
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', bgcolor: '#fff', borderRadius: 3, overflow: 'hidden' }}>
+            {/* Header */}
+            <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{
+                    px: 3,
+                    py: 2,
+                    borderBottom: `1px solid ${BORDER}`,
+                    background: 'linear-gradient(135deg, #F2F8FF 0%, #F3FBF4 100%)',
+                }}
+            >
+                <Stack direction="row" alignItems="center" spacing={1.5}>
+                    <Box
+                        sx={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: 2,
+                            display: 'grid',
+                            placeItems: 'center',
+                            color: '#fff',
+                            background: BRAND_GRADIENT,
+                        }}
+                    >
+                        <ReceiptLongIcon fontSize="small" />
+                    </Box>
+                    <Box>
+                        <Typography fontWeight={700} sx={{ lineHeight: 1.2, fontSize: '1.05rem' }}>
+                            Payment Details
+                        </Typography>
+                        <Typography color="text.secondary" sx={{ fontSize: '0.72rem' }}>
+                            Enter customer details to complete the bill
+                        </Typography>
+                    </Box>
+                </Stack>
+                {onClose && (
+                    <IconButton onClick={onClose} disabled={loading} size="small" aria-label="Close">
+                        <CloseIcon />
+                    </IconButton>
+                )}
+            </Stack>
+
+            {/* Body */}
+            <Stack spacing={2} sx={{ px: 3, py: 2 }}>
+                {/* Amount to pay */}
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    sx={{
+                        px: 2.25,
+                        py: 1.25,
+                        borderRadius: 2.5,
+                        border: '1px solid #D6E6FB',
+                        background: 'linear-gradient(135deg, #EEF5FF 0%, #EFFAF1 100%)',
+                    }}
+                >
+                    <Box>
+                        <Typography color="text.secondary" sx={{ fontSize: '0.78rem' }}>
+                            Amount to pay
+                        </Typography>
+                        <Typography fontWeight={800} color="primary.main" sx={{ lineHeight: 1.2, fontSize: '1.6rem' }}>
+                            ₹{receiptInfo?.netAmount?.toFixed(2) || '0.00'}
+                        </Typography>
+                    </Box>
+                    {itemCount > 0 && (
+                        <Chip
+                            label={`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+                            size="small"
+                            sx={{ bgcolor: '#fff', border: `1px solid ${BORDER}`, fontWeight: 600, fontSize: '0.72rem', height: 22 }}
+                        />
+                    )}
+                </Stack>
+
+                {/* Mobile number */}
                 <Box>
-                    <Typography variant="subtitle1" fontWeight="bold" color="text.secondary" sx={{ mb: 1 }}>
-                        Mobile Number <span style={{ color: 'red' }}>*</span>
-                    </Typography>
+                    <FieldLabel required>Mobile number</FieldLabel>
                     <TextField
                         fullWidth
                         type="tel"
-                        placeholder="Enter 10-digit mobile number"
+                        placeholder="10-digit mobile number"
                         inputMode="numeric"
                         value={mobileNumber}
                         inputRef={mobileInputRef}
@@ -171,7 +275,7 @@ const ReceiptPrintWrapper = ({ onClose, onSuccess, tableNo }) => {
                             if (value.length === 10) {
                                 if (!/^[6-9]\d{9}$/.test(value)) {
                                     setMobileError('Invalid mobile number');
-                                    setCustomerName('');
+                                   
                                 } else {
                                     setMobileError('');
                                     handleMobileSearch(value);
@@ -181,110 +285,132 @@ const ReceiptPrintWrapper = ({ onClose, onSuccess, tableNo }) => {
                             }
                         }}
                         error={!!mobileError}
-                        helperText={mobileError || 'Enter a valid 10-digit mobile number'}
+                        helperText={mobileError || ' '}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <PhoneIcon sx={{ color: 'text.secondary', mr: 0.5 }} fontSize="small" />
+                                    <Typography fontWeight={600} color="text.secondary" sx={{ fontSize: '0.85rem' }}>+91</Typography>
+                                </InputAdornment>
+                            ),
+                        }}
                         inputProps={{
                             maxLength: 10,
                             style: {
-                                fontSize: '1.5rem',
-                                textAlign: 'center',
-                                letterSpacing: '2px',
-                                fontWeight: 'bold',
-                                padding: '12px 10px',
-                            }
+                                fontSize: '1.05rem',
+                                fontWeight: 600,
+                                letterSpacing: '1.2px',
+                                fontVariantNumeric: 'tabular-nums',
+                                padding: '11px 8px',
+                            },
                         }}
                         autoFocus
-                        sx={{
-                            '& .MuiInputBase-root': {
-                                height: '60px',
-                                fontSize: '1.5rem',
-                                borderRadius: 2,
-                                backgroundColor: '#f8f9fa',
-                                transition: 'all 0.3s ease',
-                                '&:hover': {
-                                    backgroundColor: '#f0f0f0',
-                                },
-                                '&.Mui-focused': {
-                                    backgroundColor: '#fff',
-                                    boxShadow: '0 0 0 3px rgba(25, 118, 210, 0.2)',
-                                }
-                            },
-                            '& .MuiInputLabel-root': {
-                                fontSize: '1rem',
-                            },
-                            '& .MuiFormHelperText-root': {
-                                fontSize: '0.85rem',
-                                marginTop: '6px',
-                            }
-                        }}
+                        sx={{ ...fieldSx, '& .MuiFormHelperText-root': { ...fieldSx['& .MuiFormHelperText-root'], minHeight: 20, mb: -1 } }}
                     />
                 </Box>
 
-                {/* Customer Name */}
-                <TextField
-                    fullWidth
-                    label="Customer Name"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    disabled={!!customerId}
-                    sx={{
-                        '& .MuiInputBase-root': {
-                            height: '50px',
-                            fontSize: '1.5rem',
-                        }
-                    }}
-                />
+                {/* Customer name */}
+                <Box>
+                    <Stack direction="row" alignItems="center" justifyContent="space-between">
+                        <FieldLabel>Customer name</FieldLabel>
+                        {customerId && (
+                            <Chip
+                                icon={<CheckCircleIcon />}
+                                label="Existing customer"
+                                size="small"
+                                color="success"
+                                variant="outlined"
+                                sx={{ mb: 0.75, height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+                            />
+                        )}
+                    </Stack>
+                    <TextField
+                        fullWidth
+                        placeholder="Optional"
+                        value={customerName}
+                        onChange={(e) => {
+                            setCustomerName(e.target.value)
+                        }}
+                        disabled={!!customerId}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <PersonOutlineIcon sx={{ color: 'text.secondary' }} fontSize="small" />
+                                </InputAdornment>
+                            ),
+                        }}
+                        inputProps={{ style: { fontSize: '0.9rem', padding: '11px 8px' } }}
+                        sx={fieldSx}
+                    />
+                </Box>
 
-                {/* Payment Mode - Now Below Customer Name */}
+                {/* Payment mode */}
                 <Box>
                     <PaymentMode
                         PaymentModeID={PaymentModeID}
-                        setPaymentModeID={setPaymentModeID}
+                        setPaymentModeID={(id) => {
+                            setPaymentModeID(id);
+                            setPaymentModeError('');
+                        }}
                     />
                     {paymentModeError && (
-                        <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
+                        <Typography variant="caption" color="error" sx={{ mt: 0.75, display: 'block', fontWeight: 500, fontSize: '0.72rem' }}>
                             {paymentModeError}
                         </Typography>
                     )}
                 </Box>
+            </Stack>
 
-                {/* Total Amount */}
-                <Box sx={{ textAlign: 'center', py: 1 }}>
-                    <Typography variant="body1" color="text.secondary">
-                        Total Amount
-                    </Typography>
-                    <Typography variant="h4" color="primary.main" fontWeight="bold">
-                        ₹{receiptInfo?.netAmount?.toFixed(2) || '0.00'}
-                    </Typography>
-                </Box>
-
-                {/* Actions */}
-                <Stack direction="row" spacing={2}>
-                    <Button
-                        fullWidth
-                        variant="outlined"
-                        onClick={onClose}
-                        disabled={loading}
-                        sx={{ py: 1.5 }}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        fullWidth
-                        variant="contained"
-                        onClick={handleCheckout}
-                        disabled={loading}
-                        sx={{
-                            py: 1.5,
-                            background: `linear-gradient(135deg, #1976d2 0%, #1565c0 100%)`,
-                            '&:hover': {
-                                background: `linear-gradient(135deg, #1565c0 0%, #0d47a1 100%)`,
-                            },
-                        }}
-                        startIcon={loading && <CircularProgress size={20} color="inherit" />}
-                    >
-                        {loading ? 'Processing...' : 'Proceed'}
-                    </Button>
-                </Stack>
+            {/* Actions */}
+            <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{
+                    px: 3,
+                    py: 2,
+                    borderTop: `1px solid ${BORDER}`,
+                    bgcolor: '#F8FAFD',
+                }}
+            >
+                <Button
+                    variant="outlined"
+                    onClick={onClose}
+                    disabled={loading}
+                    sx={{
+                        flex: 1,
+                        py: 1.1,
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        fontSize: '0.88rem',
+                        bgcolor: '#fff',
+                    }}
+                >
+                    Cancel
+                </Button>
+                <Button
+                    variant="contained"
+                    onClick={handleCheckout}
+                    disabled={loading}
+                    startIcon={loading && <CircularProgress size={20} color="inherit" />}
+                    sx={{
+                        flex: 2,
+                        py: 1.1,
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontWeight: 700,
+                        fontSize: '0.92rem',
+                        background: BRAND_GRADIENT,
+                        boxShadow: '0 6px 16px rgba(0, 85, 255, 0.25)',
+                        '&:hover': {
+                            background: BRAND_GRADIENT_HOVER,
+                            boxShadow: '0 8px 20px rgba(0, 85, 255, 0.32)',
+                        },
+                        '&.Mui-disabled': { background: '#E3E8F0', boxShadow: 'none', color: '#8A94A6' },
+                    }}
+                >
+                    {loading ? 'Processing...' : 'Proceed'}
+                </Button>
             </Stack>
         </Box>
     );
