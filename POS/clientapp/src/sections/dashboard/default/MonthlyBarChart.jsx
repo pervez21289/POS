@@ -12,7 +12,12 @@ export default function MonthlyBarChart() {
         const fetchData = async () => {
             try {
                 const data = await SalesService.GetTopSellingProducts();
-                setProductSales(data);
+                // Accept a plain array or a wrapper such as { data: [...] }.
+                const list = Array.isArray(data) ? data : data?.data;
+                if (!Array.isArray(list)) {
+                    console.error('Unexpected product sales response:', data);
+                }
+                setProductSales(Array.isArray(list) ? list : []);
             } catch (error) {
                 console.error('Failed to fetch product sales:', error);
                 setProductSales([]);
@@ -31,7 +36,7 @@ export default function MonthlyBarChart() {
     const fullNames = productSales.map((item) => item.ProductName);
 
     const displayLabels = fullNames.map((name) =>
-        name.length > 25 ? name.slice(0, 25) + '…' : name
+        name?.length > 25 ? name.slice(0, 25) + '…' : name
     );
 
     const unitsSold = productSales.map(
@@ -88,7 +93,7 @@ export default function MonthlyBarChart() {
                 },
             }}
             margin={{
-                left:0,
+                left: 0,
                 right: 30,
                 top: 20,
                 bottom: 50,

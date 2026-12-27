@@ -119,10 +119,12 @@ namespace LMS.Repository.Repo
 
                     using (var smtp = new SmtpClient("smtp.gmail.com", 587))
                     {
-                        smtp.Credentials = new NetworkCredential(_appSettings.Email, _appSettings.Secret);
                         smtp.EnableSsl = true;
+                        smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
+                        smtp.UseDefaultCredentials = false;
+                        smtp.Credentials = new NetworkCredential(_appSettings.Email, _appSettings.Secret);
                         message.ReplyToList.Add(new MailAddress("info@nexbillpos.com", "Support Team"));
-
+                        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                         await smtp.SendMailAsync(message);
                     }
 
