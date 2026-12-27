@@ -27,7 +27,7 @@ namespace LMS.Repository.Repo
                 "CreateProduct", new
                 {
                     product.Name,
-                    product.SKU,
+                   
                     product.Barcode,
                     product.Description,
                     product.Price,
@@ -48,7 +48,7 @@ namespace LMS.Repository.Repo
                 {
                     product.ProductID,
                     product.Name,
-                    product.SKU,
+                 
                     product.Barcode,
                     product.Description,
                     product.Price,
@@ -96,6 +96,16 @@ namespace LMS.Repository.Repo
                 new { ProductID = productId },
                 commandType: CommandType.StoredProcedure
             );
+        }
+
+        public async Task<bool> UpdateProductImageAsync(int productId, string imageUrl)
+        {
+            var result = await ExecuteAsync(
+                "UpdateProductImage",
+                new { ProductID = productId, ImageUrl = imageUrl },
+                commandType: CommandType.StoredProcedure
+            );
+            return result > 0;
         }
 
     }

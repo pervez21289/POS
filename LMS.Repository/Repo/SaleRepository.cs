@@ -44,7 +44,7 @@ public class SaleRepository : BaseRepository,ISaleRepository
 
         var (saleItem, saleItems) = await QueryMultipleAsync<SaleListDto, SaleItemListDto>("SaveSaleWithItems", parameters, commandType: CommandType.StoredProcedure);
 
-        saleItem.Cart = saleItems.ToList();
+        saleItem.saleItems = saleItems.ToList();
         return saleItem;
 
     }
@@ -83,7 +83,8 @@ public class SaleRepository : BaseRepository,ISaleRepository
                 commandType: CommandType.StoredProcedure
             );
 
-           saleItem.Cart = saleItems.ToList();
+           saleItem.saleItems = saleItems.ToList();
+            saleItem.TotalItems = saleItem.saleItems.Count;
            return saleItem;
         }
         catch (Exception ex)
@@ -124,5 +125,11 @@ public class SaleRepository : BaseRepository,ISaleRepository
       
         return await QueryFirstOrDefaultAsync<string>(
             "GetSalesSummary", new { CompanyID = CompanyID }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<string> GetTopSellingProducts(int CompanyID)
+    {
+        return await QueryFirstOrDefaultAsync<string>(
+            "GetTopSellingProducts", new { CompanyID = CompanyID }, commandType: CommandType.StoredProcedure);  
     }
 }
