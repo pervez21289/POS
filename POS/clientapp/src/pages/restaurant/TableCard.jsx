@@ -35,6 +35,7 @@ const TableCard = ({ tableNo, items, isSelected, onSelect, onDelete, onPrintKOT 
     const hasItems = itemCount > 0;
 
     const handlePrintKOT = async (e) => {
+        debugger;
         e.stopPropagation();
         if (printing || !hasItems) return;
         setPrinting(true);

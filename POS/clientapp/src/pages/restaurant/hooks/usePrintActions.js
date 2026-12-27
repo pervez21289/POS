@@ -9,7 +9,8 @@ import {
 } from '../receiptPrinter';
 import { useSelector } from 'react-redux';
 // Helper to get print method from localStorage
-const getPrintMethod = () => localStorage.getItem('pos_print_method') || 'browser';
+const getPrintMethod = () =>
+    typeof window !== 'undefined' && window.ReactNativeWebView ? 'mobile' : 'browser';
 
 const usePrintActions = ({ basicSettings, receiptInfo, selectedTable }) => {
     // Generic print dispatcher

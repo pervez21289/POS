@@ -95,7 +95,7 @@ const featuresData = [
     { icon: "fas fa-chart-bar", title: "Sales Reports", description: "Gain deep insights into your sales performance with customizable reports and analytics." },
     { icon: "fas fa-barcode", title: "Barcode Scanning", description: "Accelerate checkout processes and reduce errors with quick and accurate barcode scanning." },
     { icon: "fas fa-user-shield", title: "Role-Based Access", description: "Define user roles and permissions for secure and controlled access to your system." },
-    { icon: "fas fa-file-invoice", title: "GST-Compliant Billing", description: "Ensure all your invoices and transactions meet the latest GST regulations effortlessly." },
+    { icon: "fas fa-file-invoice", title: "GST-Compliant Billing", description: "Generate professional invoices, configure applicable tax rates, and manage your billing records seamlessly with NexBill POS." },
     { icon: "fas fa-truck", title: "Supplier Management", description: "Efficiently manage your suppliers, orders, and purchase history in one place." },
     { icon: "fas fa-tag", title: "Discount & Promotions", description: "Create flexible discounts and promotions to attract customers and boost sales." },
 ];

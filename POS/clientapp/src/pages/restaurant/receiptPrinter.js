@@ -309,9 +309,9 @@ export const printReceipt = async (params) => {
     // the browser print dialog entirely — just post the plain text back to
     // the native shell so it can hand it off to the device's print bridge.
     console.log('printReceipt called with params:', params);
-   
+    debugger;
     if (window.ReactNativeWebView) {
-        //const newParams = { ...params, action: 'PRINT' };
+        const newParams = { ...params, type: 'PRINT' };
         window.ReactNativeWebView.postMessage(JSON.stringify(params));
         return { success: true, method: 'mobile' };
     }
