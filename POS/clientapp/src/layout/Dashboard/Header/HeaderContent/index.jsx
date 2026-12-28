@@ -25,7 +25,7 @@ export default function HeaderContent() {
         {!downLG && <Logo />}
            <AppBarNav></AppBarNav>
      
-      <Notification />
+      {/* <Notification /> */}
       {!downLG && <Profile />}
       {downLG && <MobileSection />}
     </>

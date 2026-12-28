@@ -25,7 +25,7 @@ const NavItemsTop = ({ item }) => {
         itemIcon = (
             <Icon
                 style={{
-                    fontSize: drawerOpen ? '1rem' : '1.25rem',
+                    fontSize: drawerOpen ? '1.5rem' : '1.25rem',
                     ...(isParents && { fontSize: 20, stroke: '1.5' })
                 }}
             />

@@ -25,6 +25,8 @@ export default function SettingTab() {
     const [selectedIndex, setSelectedIndex] = useState(0);
     const { userDetails } = useSelector((state) => state.users);
     const dispatch = useDispatch();
+    // true only inside the React Native mobile app
+    const isMobileApp = Boolean(window.ReactNativeWebView);
     const handleListItemClick = (event, index, route = '') => {
         setSelectedIndex(index);
 
@@ -40,15 +42,8 @@ export default function SettingTab() {
     };
 
     const handlePrinter = () => {
-        // Check if running in Electron
-        if (window.electronPOS) {
-            // Navigate to printer settings page
-            navigate('/printer-settings');
-        } else {
-            // For React Native WebView
-            window.ReactNativeWebView?.postMessage('OPEN_SETTINGS');
-        }
-    }
+        window.ReactNativeWebView?.postMessage('OPEN_SETTINGS');
+    };
 
     return (
         <List component="nav" sx={{ p: 0, '& .MuiListItemIcon-root': { minWidth: 32 } }}>
@@ -91,12 +86,14 @@ export default function SettingTab() {
 
 
 
-            <ListItemButton selected={selectedIndex === 4} onClick={handlePrinter}>
-                <ListItemIcon>
-                    <PrintIcon />
-                </ListItemIcon>
-                <ListItemText primary="Printer Settings" />
-            </ListItemButton>
+            {isMobileApp && (
+                <ListItemButton selected={selectedIndex === 4} onClick={handlePrinter}>
+                    <ListItemIcon>
+                        <PrintIcon />
+                    </ListItemIcon>
+                    <ListItemText primary="Printer Settings" />
+                </ListItemButton>
+            )}
             <ListItemButton onClick={handleLogout}>
                 <ListItemIcon>
                     <LogoutOutlined />
