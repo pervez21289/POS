@@ -14,7 +14,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Host.UseWindowsService();
 
 builder.Services.AddCors(options =>
 {
