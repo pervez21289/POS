@@ -1,289 +1,210 @@
-﻿import React, { useState, useCallback } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
-    TextField, Box, IconButton, Paper, Typography,
-    Button
+    TextField, Box, IconButton, Paper, Typography, Button, Chip, Stack,
+    Tooltip, Avatar, InputAdornment, ToggleButton, ToggleButtonGroup,
+    Skeleton, useTheme, useMediaQuery
 } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import InventoryIcon from '@mui/icons-material/Inventory';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/DeleteOutline';
+import EditIcon from '@mui/icons-material/EditOutlined';
+import InventoryIcon from '@mui/icons-material/Inventory2Outlined';
 import SearchIcon from '@mui/icons-material/Search';
-import ImageIcon from '@mui/icons-material/Image';
+import ImageIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import { DataGrid } from '@mui/x-data-grid';
 import debounce from 'lodash/debounce';
+import { useDispatch } from 'react-redux';
 import ProductInventoryManager from './ProductInventoryManager';
 import ProductForm from './ProductForm';
 import ProductImageUploadDialog from './ProductImageUploadDialog';
-import { setDrawerComponent } from "./../../store/reducers/drawer";
-import { useDispatch } from 'react-redux';
-import {
-    useGetProductsQuery,
-    useDeleteProductMutation
-} from './../../services/productApi';
+import { setDrawerComponent } from './../../store/reducers/drawer';
+import { useGetProductsQuery, useDeleteProductMutation } from './../../services/productApi';
 import { showConfirmDialog } from './../../store/reducers/confirm';
-import { showAlert } from "./../../store/reducers/alert";
-import { useTheme, useMediaQuery } from '@mui/material';
-import { Chip } from '@mui/material';
+import { showAlert } from './../../store/reducers/alert';
+
+const CURRENCY = '$';
+const LOW_STOCK = 10;
+
+const stockState = (stock = 0) =>
+    stock <= 0 ? { label: 'Out of stock', color: 'error' }
+        : stock <= LOW_STOCK ? { label: 'Low', color: 'warning' }
+            : { label: 'In stock', color: 'success' };
+
+const StockChip = ({ stock = 0 }) => {
+    const { label, color } = stockState(stock);
+    return <Chip size="small" variant="outlined" color={color} label={`${stock} · ${label}`} />;
+};
+
+const StatusChip = ({ active }) => (
+    <Chip size="small" label={active ? 'Active' : 'Inactive'} color={active ? 'success' : 'default'} />
+);
 
 const ProductManager = () => {
     const [searchText, setSearchText] = useState('');
-    const { data: products = [], isLoading, refetch } = useGetProductsQuery(searchText, { refetchOnMountOrArgChange: true });
+    const [filter, setFilter] = useState('all');
+    const { data: products = [], isLoading, isFetching, refetch } =
+        useGetProductsQuery(searchText, { refetchOnMountOrArgChange: true });
     const [deleteProduct] = useDeleteProductMutation();
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const isMobile = useMediaQuery(useTheme().breakpoints.down('sm'));
     const dispatch = useDispatch();
+    const [uploadProduct, setUploadProduct] = useState(null);
 
-    // Dialog state
-    const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState(null);
+    const debouncedSearch = useMemo(() => debounce((v) => setSearchText(v.trim().toLowerCase()), 300), []);
+    useEffect(() => () => debouncedSearch.cancel(), [debouncedSearch]);
 
-    const handleAddInventory = async (row) => {
-        dispatch(
-            setDrawerComponent({
-                DrawerComponentChild: ProductInventoryManager,
-                drawerProps: { product: row },
-                drawerOpen: true
-            })
-        );
-    };
-
-    const handleAddProduct = async (row) => {
-        dispatch(
-            setDrawerComponent({
-                DrawerComponentChild: ProductForm,
-                drawerProps: { initialData: row ? { ...row } : null },
-                drawerOpen: true
-            })
-        );
-    };
-
-    const requestDelete = (product) => {
-        dispatch(
-            showConfirmDialog({
-                title: 'Delete Product',
-                message: `Are you sure you want to delete "${product.name}"?`,
-                confirmText: 'Delete',
-                cancelText: 'Cancel',
-                confirmColor: 'error',
-                onConfirm: async () => handleDelete(product.productID)
-            })
-        );
-    };
+    const openPanel = (DrawerComponentChild, drawerProps) =>
+        dispatch(setDrawerComponent({ DrawerComponentChild, drawerProps, drawerOpen: true }));
+    const openForm = (row) => openPanel(ProductForm, { initialData: row ? { ...row } : null });
+    const openInventory = (row) => openPanel(ProductInventoryManager, { product: row });
 
     const handleDelete = async (id) => {
         try {
             await deleteProduct(id).unwrap();
-            dispatch(showAlert({ open: true, message: 'Deleted successfully!', severity: 'success' }));
+            dispatch(showAlert({ open: true, message: 'Product deleted', severity: 'success' }));
         } catch {
-            dispatch(showAlert({ open: true, message: 'Delete failed!', severity: 'error' }));
+            dispatch(showAlert({ open: true, message: 'Could not delete the product', severity: 'error' }));
         }
     };
 
-    const debouncedSearch = useCallback(
-        debounce((value) => {
-            setSearchText(value.toLowerCase());
-        }, 300),
-        []
+    const requestDelete = (p) => dispatch(showConfirmDialog({
+        title: 'Delete product',
+        message: `Are you sure you want to delete "${p.name}"?`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        confirmColor: 'error',
+        onConfirm: async () => handleDelete(p.productID)
+    }));
+
+    const filters = {
+        all: () => true,
+        low: (p) => p.stock > 0 && p.stock <= LOW_STOCK,
+        out: (p) => !(p.stock > 0),
+        inactive: (p) => !p.isActive
+    };
+    const rows = products.filter(filters[filter]);
+    const labels = { all: 'All', low: 'Low stock', out: 'Out of stock', inactive: 'Inactive' };
+
+    const actions = (row) => (
+        <Stack direction="row" spacing={0.5} alignItems="center">
+            {[
+                ['Edit', <EditIcon fontSize="small" />, () => openForm(row)],
+                ['Manage stock', <InventoryIcon fontSize="small" />, () => openInventory(row)],
+                ['Upload image', <ImageIcon fontSize="small" />, () => setUploadProduct(row)],
+                ['Delete', <DeleteIcon fontSize="small" />, () => requestDelete(row), 'error']
+            ].map(([title, icon, onClick, color]) => (
+                <Tooltip key={title} title={title}>
+                    <IconButton size="small" aria-label={title} onClick={onClick} color={color || 'default'}>{icon}</IconButton>
+                </Tooltip>
+            ))}
+        </Stack>
     );
 
-    const handleSearchChange = (e) => {
-        debouncedSearch(e.target.value);
-    };
+    const identity = (p) => (
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ height: '100%', minWidth: 0 }}>
+            <Avatar variant="rounded" sx={{ width: 36, height: 36, bgcolor: 'action.selected', color: 'text.primary', fontSize: 15 }}>
+                {p.name?.charAt(0).toUpperCase()}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" fontWeight={600} noWrap>{p.name}</Typography>
+                <Typography variant="caption" color="text.secondary" display="block" noWrap>
+                    {p.barcode || 'No barcode'}
+                </Typography>
+            </Box>
+        </Stack>
+    );
 
-    const handleOpenUploadDialog = (product) => {
-        setSelectedProduct(product);
-        setUploadDialogOpen(true);
-    };
-
-    const handleCloseUploadDialog = () => {
-        setUploadDialogOpen(false);
-        setSelectedProduct(null);
-    };
-
-    const handleImageUploaded = () => {
-        refetch(); // refresh product list
-    };
+    const formatPrice = (v) => `${CURRENCY}${Number(v || 0).toFixed(2)}`;
 
     const columns = [
-        {
-            field: 'name',
-            headerName: 'Name',
-            flex: 1,
-            minWidth: 200
-        },
-        {
-            field: 'barcode',
-            headerName: 'Barcode',
-            flex: 0.7,
-            minWidth: 120
-        },
-        {
-            field: 'stock',
-            headerName: 'Stock',
-            flex: 0.5,
-            minWidth: 100,
-            align: 'right',
-            headerAlign: 'right'
-        },
-        {
-            field: 'price',
-            headerName: 'Price',
-            type: 'number',
-            flex: 0.5,
-            minWidth: 100,
-            align: 'right',
-            headerAlign: 'right'
-        },
-        {
-            field: 'isActive',
-            headerName: 'Status',
-            flex: 0.6,
-            minWidth: 120,
-            align: 'center',
-            headerAlign: 'center',
-            renderCell: (params) => (
-                <Chip
-                    label={params.value ? 'Active' : 'Inactive'}
-                    color={params.value ? 'success' : 'error'}
-                    size="small"
-                    sx={{ fontWeight: 600 }}
-                />
-            )
-        },
-        {
-            field: 'actions',
-            headerName: 'Actions',
-            flex: 1.2,
-            minWidth: 200,
-            sortable: false,
-            align: 'center',
-            headerAlign: 'center',
-            renderCell: (params) => (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 1,
-                        width: '100%',
-                        height: '100%',
-                        py: 0.5
-                    }}
-                >
-                    <IconButton
-                        onClick={() => handleAddProduct(params.row)}
-                        color="primary"
-                        size="small"
-                        title="Edit Product"
-                    >
-                        <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        onClick={() => requestDelete(params.row)}
-                        color="error"
-                        size="small"
-                        title="Delete Product"
-                    >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        onClick={() => handleAddInventory(params.row)}
-                        color="success"
-                        size="small"
-                        title="Manage Inventory"
-                    >
-                        <InventoryIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                        onClick={() => handleOpenUploadDialog(params.row)}
-                        color="info"
-                        size="small"
-                        title="Upload Image"
-                    >
-                        <ImageIcon fontSize="small" />
-                    </IconButton>
-                </Box>
-            ),
-        }
+        { field: 'name', headerName: 'Product', flex: 1.5, minWidth: 240, renderCell: ({ row }) => identity(row) },
+        { field: 'stock', headerName: 'Stock', type: 'number', flex: 0.7, minWidth: 150, renderCell: ({ value }) => <StockChip stock={value} /> },
+        { field: 'price', headerName: 'Price', type: 'number', flex: 0.5, minWidth: 100, renderCell: ({ value }) => formatPrice(value) },
+        { field: 'isActive', headerName: 'Status', flex: 0.5, minWidth: 110, renderCell: ({ value }) => <StatusChip active={value} /> },
+        { field: 'actions', headerName: 'Actions', minWidth: 170, sortable: false, filterable: false, align: 'right', headerAlign: 'right', renderCell: ({ row }) => actions(row) }
     ];
 
-    if (isLoading) return <p>Loading...</p>;
-
     return (
-        <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-                <Typography
-                    variant="h4"
-                    component="h1"
-                    sx={{ fontWeight: 600, color: 'primary.main', textAlign: { xs: 'center', sm: 'left' } }}
-                >
-                    Product Management
-                </Typography>
-                <Button
-                    variant="contained"
-                    onClick={() => handleAddProduct(null)}
-                    color="primary"
-                    sx={{ minWidth: 120, height: 40, textTransform: 'none', fontWeight: 600 }}
-                >
-                    Add Product
-                </Button>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                <SearchIcon sx={{ color: 'action.active', mr: 1 }} />
-                <TextField
-                    label="Search by name or SKU"
-                    variant="outlined"
-                    fullWidth
-                    size="small"
-                    onChange={handleSearchChange}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1 } }}
-                />
-            </Box>
-
-            {isMobile ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {products.map(product => (
-                        <Paper key={product.productID} sx={{ p: 2 }}>
-                            <Typography variant="h6">{product.name}</Typography>
-                            <Typography variant="body2">SKU: {product.sku}</Typography>
-                            <Typography variant="body2">Stock: {product.stock}</Typography>
-                            <Typography variant="body2">Price: ${product.price}</Typography>
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
-                                <IconButton onClick={() => handleAddProduct(product)} color="primary">
-                                    <EditIcon />
-                                </IconButton>
-                                <IconButton onClick={() => requestDelete(product)} color="error">
-                                    <DeleteIcon />
-                                </IconButton>
-                                <IconButton onClick={() => handleAddInventory(product)} color="success">
-                                    <InventoryIcon />
-                                </IconButton>
-                                <IconButton onClick={() => handleOpenUploadDialog(product)} color="info">
-                                    <ImageIcon />
-                                </IconButton>
-                            </Box>
-                        </Paper>
-                    ))}
+        <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
+                <Box>
+                    <Typography variant="h5" component="h1" fontWeight={700}>Products</Typography>
+                    <Typography variant="body2" color="text.secondary">Manage your catalogue, prices and stock</Typography>
                 </Box>
-            ) : (
-                <DataGrid
-                    rows={products}
-                    columns={columns}
-                    loading={isLoading}
-                    disableRowSelectionOnClick
-                    getRowId={(row) => row.productID}
-                    pageSize={10}
-                />
-            )}
+                <Button variant="contained" disableElevation startIcon={<AddIcon />} onClick={() => openForm(null)}
+                    sx={{ textTransform: 'none', fontWeight: 600 }}>
+                    Add product
+                </Button>
+            </Stack>
 
-            {/* Image Upload Dialog Component */}
+            <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between"
+                    sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                    <TextField size="small" placeholder="Search by name or barcode"
+                        onChange={(e) => debouncedSearch(e.target.value)}
+                        sx={{ width: { xs: '100%', md: 340 } }}
+                        InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }} />
+                    <ToggleButtonGroup size="small" exclusive value={filter} onChange={(_, v) => v && setFilter(v)} sx={{ overflowX: 'auto' }}>
+                        {Object.keys(labels).map((key) => (
+                            <ToggleButton key={key} value={key} sx={{ textTransform: 'none', px: 1.5, whiteSpace: 'nowrap' }}>
+                                {labels[key]} ({products.filter(filters[key]).length})
+                            </ToggleButton>
+                        ))}
+                    </ToggleButtonGroup>
+                </Stack>
+
+                {isLoading ? (
+                    <Box sx={{ p: 2 }}>
+                        {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height={52} />)}
+                    </Box>
+                ) : isMobile ? (
+                    <Box>
+                        {rows.length === 0 && (
+                            <Typography color="text.secondary" align="center" sx={{ p: 4 }}>No products found. Try another search or filter.</Typography>
+                        )}
+                        {rows.map((p) => (
+                            <Box key={p.productID} sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                                    {identity(p)}
+                                    <Typography fontWeight={700}>{formatPrice(p.price)}</Typography>
+                                </Stack>
+                                <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" sx={{ mt: 1.5, gap: 1 }}>
+                                    <Stack direction="row" spacing={1}>
+                                        <StockChip stock={p.stock} />
+                                        <StatusChip active={p.isActive} />
+                                    </Stack>
+                                    {actions(p)}
+                                </Stack>
+                            </Box>
+                        ))}
+                    </Box>
+                ) : (
+                    <DataGrid
+                        autoHeight
+                        rows={rows}
+                        columns={columns}
+                        loading={isFetching}
+                        rowHeight={60}
+                        disableRowSelectionOnClick
+                        getRowId={(row) => row.productID}
+                        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+                        pageSizeOptions={[10, 25, 50]}
+                        localeText={{ noRowsLabel: 'No products found' }}
+                        sx={{
+                            border: 0,
+                            '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 700 },
+                            '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' },
+                            '& .MuiDataGrid-cell--textRight': { justifyContent: 'flex-end' }
+                        }}
+                    />
+                )}
+            </Paper>
+
             <ProductImageUploadDialog
-                open={uploadDialogOpen}
-                product={selectedProduct}
-                onClose={handleCloseUploadDialog}
-                onUploadSuccess={handleImageUploaded}
+                open={Boolean(uploadProduct)}
+                product={uploadProduct}
+                onClose={() => setUploadProduct(null)}
+                onUploadSuccess={refetch}
             />
-        </Paper>
+        </Box>
     );
 };
 

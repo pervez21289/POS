@@ -1,133 +1,159 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
-    Container, // ✅ Add this
-    TextField,
-    Button,
-    Box,
-    Typography,
-    Paper,
-    List,
-    ListItem,
-    ListItemText,
-    IconButton,
-    Divider,
-    Stack
+    TextField, Button, Box, Typography, Paper, IconButton, Stack, Tooltip,
+    Avatar, InputAdornment, Skeleton, Alert, CircularProgress
 } from '@mui/material';
-import { Edit, Delete } from '@mui/icons-material';
-
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/EditOutlined';
+import DeleteIcon from '@mui/icons-material/DeleteOutline';
+import SearchIcon from '@mui/icons-material/Search';
+import { useDispatch } from 'react-redux';
 import {
     useGetCategoriesQuery,
     useCreateCategoryMutation,
     useUpdateCategoryMutation,
     useDeleteCategoryMutation,
 } from './../../services/categoryApi';
+import { showConfirmDialog } from './../../store/reducers/confirm';
+import { showAlert } from './../../store/reducers/alert';
+
+const EMPTY = { categoryID: 0, categoryName: '' };
 
 export default function CategoryForm() {
-    const { data: categories = [], refetch } = useGetCategoriesQuery();
-    const [createCategory] = useCreateCategoryMutation();
-    const [updateCategory] = useUpdateCategoryMutation();
+    const { data: categories = [], isLoading, isError, refetch } = useGetCategoriesQuery();
+    const [createCategory, { isLoading: isCreating }] = useCreateCategoryMutation();
+    const [updateCategory, { isLoading: isUpdating }] = useUpdateCategoryMutation();
     const [deleteCategory] = useDeleteCategoryMutation();
+    const [category, setCategory] = useState(EMPTY);
+    const [search, setSearch] = useState('');
+    const inputRef = useRef(null);
+    const dispatch = useDispatch();
 
-    const [category, setCategory] = useState({ categoryID: 0, categoryName: '' });
+    const isEdit = category.categoryID !== 0;
+    const isSaving = isCreating || isUpdating;
+    const name = category.categoryName.trim();
+    const isDuplicate = categories.some((c) =>
+        c.categoryID !== category.categoryID && c.categoryName?.toLowerCase() === name.toLowerCase());
+    const rows = categories.filter((c) => c.categoryName?.toLowerCase().includes(search.trim().toLowerCase()));
 
-    const handleChange = (e) => {
-        setCategory({ ...category, [e.target.name]: e.target.value });
-    };
+    const notify = (message, severity = 'success') => dispatch(showAlert({ open: true, message, severity }));
+    const reset = () => setCategory(EMPTY);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!category.categoryName.trim()) return;
-
+        if (!name || isDuplicate || isSaving) return;
         try {
-            if (category.categoryID === 0) {
-                await createCategory({ categoryName: category.categoryName });
-            } else {
-                await updateCategory(category);
-            }
-            resetForm();
+            if (isEdit) await updateCategory({ ...category, categoryName: name }).unwrap();
+            else await createCategory({ categoryName: name }).unwrap();
+            notify(isEdit ? 'Category updated' : 'Category added');
+            reset();
             refetch();
-        } catch (err) {
-            console.error('Error saving category:', err);
+        } catch {
+            notify('Could not save the category. Try again.', 'error');
         }
     };
 
-    const handleEdit = (cat) => {
-        setCategory({ categoryID: cat.categoryID, categoryName: cat.categoryName });
+    const handleEdit = ({ categoryID, categoryName }) => {
+        setCategory({ categoryID, categoryName });
+        inputRef.current?.focus();
     };
 
     const handleDelete = async (id) => {
         try {
-            await deleteCategory(id);
+            await deleteCategory(id).unwrap();
+            if (id === category.categoryID) reset();
+            notify('Category deleted');
             refetch();
-        } catch (err) {
-            console.error('Error deleting category:', err);
+        } catch {
+            notify('Could not delete the category. Products may still be using it.', 'error');
         }
     };
 
-    const resetForm = () => {
-        setCategory({ categoryID: 0, categoryName: '' });
-    };
+    const requestDelete = (cat) => dispatch(showConfirmDialog({
+        title: 'Delete category',
+        message: `Are you sure you want to delete "${cat.categoryName}"?`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        confirmColor: 'error',
+        onConfirm: async () => handleDelete(cat.categoryID)
+    }));
 
     return (
-        <Container >
-            <Paper sx={{ p: 4 }}>
-                <Typography variant="h5" gutterBottom>
-                    {category.categoryID === 0 ? 'Add New Category' : 'Edit Category'}
-                </Typography>
+        <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
+            <Box sx={{ mb: 3 }}>
+                <Typography variant="h5" component="h1" fontWeight={700}>Categories</Typography>
+                <Typography variant="body2" color="text.secondary">Group your products so they are easy to find</Typography>
+            </Box>
 
-                <form onSubmit={handleSubmit}>
-                    <TextField
-                        fullWidth
-                        name="categoryName"
-                        label="Category Name"
-                        value={category.categoryName}
-                        onChange={handleChange}
-                        margin="normal"
-                        required
-                    />
-
-                    <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
-                        <Button type="submit" variant="contained">
-                            {category.categoryID === 0 ? 'Create' : 'Update'}
+            <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: '1fr', md: '340px 1fr' } }}>
+                <Paper component="form" onSubmit={handleSubmit} variant="outlined"
+                    sx={{ p: 2.5, borderRadius: 2, borderColor: isEdit ? 'primary.main' : 'divider' }}>
+                    <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>
+                        {isEdit ? 'Edit category' : 'Add category'}
+                    </Typography>
+                    <TextField fullWidth size="small" label="Category name" required inputRef={inputRef}
+                        value={category.categoryName} error={isDuplicate}
+                        helperText={isDuplicate ? 'A category with this name already exists' : ' '}
+                        onChange={(e) => setCategory({ ...category, categoryName: e.target.value })} />
+                    <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1 }}>
+                        {isEdit && <Button color="inherit" onClick={reset}>Cancel</Button>}
+                        <Button type="submit" variant="contained" disableElevation
+                            disabled={!name || isDuplicate || isSaving}
+                            startIcon={isSaving ? <CircularProgress size={16} color="inherit" /> : !isEdit && <AddIcon />}>
+                            {isEdit ? 'Save changes' : 'Add category'}
                         </Button>
-                        {category.categoryID !== 0 && (
-                            <Button variant="outlined" color="secondary" onClick={resetForm}>
-                                Cancel
-                            </Button>
-                        )}
                     </Stack>
-                </form>
+                </Paper>
 
-                <Typography variant="h6" sx={{ mt: 4 }}>
-                    All Categories
-                </Typography>
-                <Divider sx={{ mb: 2 }} />
+                <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }}
+                        spacing={1.5} sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                        <Typography variant="subtitle1" fontWeight={700}>All categories ({categories.length})</Typography>
+                        <TextField size="small" placeholder="Search categories" value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }} />
+                    </Stack>
 
-                <List>
-                    {categories.length === 0 && (
-                        <ListItem>
-                            <ListItemText primary="No categories found." />
-                        </ListItem>
+                    {isLoading ? (
+                        <Box sx={{ p: 2 }}>
+                            {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={48} />)}
+                        </Box>
+                    ) : isError ? (
+                        <Alert severity="error" sx={{ m: 2 }}
+                            action={<Button color="inherit" size="small" onClick={refetch}>Retry</Button>}>
+                            Could not load categories
+                        </Alert>
+                    ) : rows.length === 0 ? (
+                        <Typography color="text.secondary" align="center" sx={{ p: 4 }}>
+                            {categories.length === 0 ? 'No categories yet. Add your first one.' : 'No categories match your search.'}
+                        </Typography>
+                    ) : (
+                        rows.map((cat) => (
+                            <Stack key={cat.categoryID} direction="row" alignItems="center" spacing={1.5}
+                                sx={{
+                                    px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider',
+                                    bgcolor: cat.categoryID === category.categoryID ? 'action.selected' : 'transparent',
+                                    '&:hover': { bgcolor: 'action.hover' }, '&:last-child': { borderBottom: 0 }
+                                }}>
+                                <Avatar variant="rounded" sx={{ width: 36, height: 36, fontSize: 15, bgcolor: 'action.selected', color: 'text.primary' }}>
+                                    {cat.categoryName?.charAt(0).toUpperCase()}
+                                </Avatar>
+                                <Typography variant="body2" fontWeight={600} noWrap sx={{ flex: 1 }}>{cat.categoryName}</Typography>
+                                <Tooltip title="Edit">
+                                    <IconButton size="small" aria-label={`Edit ${cat.categoryName}`} onClick={() => handleEdit(cat)}>
+                                        <EditIcon fontSize="small" />
+                                    </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Delete">
+                                    <IconButton size="small" color="error" aria-label={`Delete ${cat.categoryName}`} onClick={() => requestDelete(cat)}>
+                                        <DeleteIcon fontSize="small" />
+                                    </IconButton>
+                                </Tooltip>
+                            </Stack>
+                        ))
                     )}
-                    {categories.map((cat) => (
-                        <ListItem
-                            key={cat.categoryID}
-                            secondaryAction={
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                    <IconButton edge="end" onClick={() => handleEdit(cat)} color="primary">
-                                        <Edit />
-                                    </IconButton>
-                                    <IconButton edge="end" onClick={() => handleDelete(cat.categoryID)} color="error">
-                                        <Delete />
-                                    </IconButton>
-                                </Box>
-                            }
-                        >
-                            <ListItemText primary={cat.categoryName} />
-                        </ListItem>
-                    ))}
-                </List>
-            </Paper>
-        </Container>
+                </Paper>
+            </Box>
+        </Box>
     );
 }
