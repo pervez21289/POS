@@ -90,6 +90,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "Files"));
 // Configure the HTTP request pipeline.
 app.UseStaticFiles();
 app.UseStaticFiles(new StaticFileOptions()

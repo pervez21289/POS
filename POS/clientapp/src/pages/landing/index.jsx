@@ -1,7 +1,8 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import AppStyles from './appStyle';
+import '@fortawesome/fontawesome-free/css/all.min.css';
 
-import Pricing from './Pricing';    
+import Pricing from './Pricing';
 import Hero from './Hero';
 import { useIntersectionObserver } from '../../hooks/useIntersectionObserver';
 import PosHero from '../../assets/images/pos-hero.jpg';
@@ -194,7 +195,7 @@ const faqData = [
         question: "Is NexBill compatible with my existing hardware?",
         answer: "NexBill is designed for broad compatibility with most standard POS hardware including barcode scanners, receipt printers, and cash drawers. Our team can help you verify compatibility during setup."
     },
-   
+
     {
         question: "How secure is my data with NexBill?",
         answer: "We prioritize your data security. NexBill uses industry-standard encryption protocols and secure cloud infrastructure to protect your business information from unauthorized access."
@@ -268,10 +269,8 @@ function Footer() {
                     <div className="footer-col">
                         <h4>Connect With Us</h4>
                         <div className="social-icons">
-                            <a href="#"><i className="fab fa-facebook-f"></i></a>
-                            <a href="#"><i className="fab fa-twitter"></i></a>
-                            <a href="#"><i className="fab fa-linkedin-in"></i></a>
-                            <a href="#"><i className="fab fa-instagram"></i></a>
+                            <a href="https://www.facebook.com/nexbillpos/"><i className="fab fa-facebook-f"></i></a>
+                            <a href="https://www.instagram.com/nexbillpos/"><i className="fab fa-instagram"></i></a>
                         </div>
                     </div>
                 </div>
@@ -280,6 +279,43 @@ function Footer() {
                 </div>
             </div>
         </footer>
+    );
+}
+
+// --- Component: WhatsApp Button ---
+const WHATSAPP_NUMBER = '918279911831'; // country code + number, digits only
+const WHATSAPP_MESSAGE = 'Hi NexBill, I would like to know more about NexBill POS.';
+
+function WhatsAppButton() {
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
+
+    return (
+        <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat with us on WhatsApp"
+            title="Chat with us on WhatsApp"
+            style={{
+                position: 'fixed',
+                right: 'calc(20px + env(safe-area-inset-right, 0px))',
+                bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+                width: 60,
+                height: 60,
+                borderRadius: '50%',
+                background: '#25D366',
+                color: '#fff',
+                fontSize: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+                textDecoration: 'none',
+                zIndex: 1000,
+            }}
+        >
+            <i className="fab fa-whatsapp" aria-hidden="true"></i>
+        </a>
     );
 }
 
@@ -311,10 +347,11 @@ function App() {
             <Hero />
             <About />
             <Features />
-          {/*  <Testimonials />*/}
+            {/*  <Testimonials />*/}
             <Pricing />
             <FAQ />
             <Footer />
+            <WhatsAppButton />
         </div>
     );
 }
